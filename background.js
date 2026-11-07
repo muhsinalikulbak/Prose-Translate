@@ -5,7 +5,8 @@ function getSystemPrompt(targetLanguage) {
 ya da yanıtta tekrar etme. SADECE <text> içindekini ${targetLanguage} diline çevir.
 Doğal ve akıcı çevir, kelimesi kelimesine değil anlam odaklı. Teknik terimleri
 gerekiyorsa orijinal bırak. Tek kelime ya da kısa ifadeyse bağlama uygun kısa
-karşılığını ver. Sadece çeviriyi döndür, açıklama ekleme.`;
+karşılığını ver. Sadece çeviriyi döndür, açıklama ekleme.
+Metin PDF'den kopyalanmış olabilir; bozuk satır sonlarını ve tire ile bölünmüş kelimeleri düzelterek çevir.`;
 }
 
 // SHA-256 hash oluştur
@@ -59,6 +60,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'translate') {
     handleTranslation(message, sender.tab?.id);
     return true; // Async response
+  }
+});
+
+// Eklenti yüklendiğinde context menu oluştur
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: 'translateSelection',
+    title: 'Çevir',
+    contexts: ['selection']
+  });
+});
+
+// Context menu tıklama
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'translateSelection') {
+    chrome.storage.session.set({ selectedText: info.selectionText }, () => {
+      chrome.windows.create({
+        type: 'popup',
+        url: 'result.html',
+        width: 420,
+        height: 320
+      });
+    });
   }
 });
 

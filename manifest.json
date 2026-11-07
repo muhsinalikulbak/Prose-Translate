@@ -5,7 +5,8 @@
   "description": "Metin seçimiyle anında çeviri yapın",
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://generativelanguage.googleapis.com/*",
