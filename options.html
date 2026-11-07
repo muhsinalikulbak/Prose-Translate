@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prose Çeviri - Ayarlar</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding: 40px 20px;
+      color: #1a1a1a;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #2563eb;
+      color: white;
+      padding: 24px 32px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #1a1a1a;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .form-group .help-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+    }
+
+    .form-group input[type="password"] {
+      font-family: monospace;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .button {
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+
+    .button-primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .button-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .button-secondary {
+      background: #e5e7eb;
+      color: #1a1a1a;
+    }
+
+    .button-secondary:hover {
+      background: #d1d5db;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .status.error {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Prose Çeviri Ayarları</h1>
+      <p>Google Gemini API yapılandırması</p>
+    </div>
+    <div class="content">
+      <div class="form-group">
+        <label for="apiKey">API Anahtarı</label>
+        <input type="password" id="apiKey" placeholder="AIza...">
+        <div class="help-text">Google Gemini API anahtarınızı girin. Bu anahtar sadece tarayıcınızda saklanır.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="model">Model</label>
+        <input type="text" id="model" placeholder="gemini-3.8-flash" value="gemini-3.8-flash">
+        <div class="help-text">Çeviri için kullanılacak model adını girin (örn: gemini-3.8-flash).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="backupModel">Yedek Model</label>
+        <input type="text" id="backupModel" placeholder="gemini-3.5-flash-lite" value="gemini-3.5-flash-lite">
+        <div class="help-text">Ana model başarısız olursa kullanılacak yedek model (varsayılan: gemini-3.5-flash-lite).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="nvidiaApiKey">NVIDIA API Anahtarı</label>
+        <input type="password" id="nvidiaApiKey" placeholder="nvapi-...">
+        <div class="help-text">NVIDIA NIM API anahtarı (opsiyonel). Gemini başarısız olursa kullanılır.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="nvidiaModel">NVIDIA Model</label>
+        <input type="text" id="nvidiaModel" placeholder="meta/llama-3.3-70b-instruct">
+        <div class="help-text">NVIDIA API için kullanılacak model adı (örn: meta/llama-3.3-70b-instruct).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="targetLanguage">Hedef Dil</label>
+        <input type="text" id="targetLanguage" placeholder="Türkçe" value="Türkçe">
+        <div class="help-text">Çevirinin yapılacağı dili girin (varsayılan: Türkçe).</div>
+      </div>
+
+      <div class="buttons">
+        <button class="button button-primary" id="saveButton">Kaydet</button>
+        <button class="button button-secondary" id="resetButton">Sıfırla</button>
+        <button class="button button-secondary" id="clearCacheButton" style="margin-left: auto;">Önbelleği Temizle</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
