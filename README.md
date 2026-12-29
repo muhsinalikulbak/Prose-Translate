@@ -25,53 +25,17 @@ _Screenshot placeholder: add a screenshot of the translation box here._
 
 ## Installation
 
-1. Clone the repository and enter the project folder:
+### Firefox / LibreWolf
 
-   ```bash
-   git clone git@github.com:muhsinalikulbak/Prose-Translate.git
-   cd Prose-Translate
-   ```
+1. Download the signed `.xpi` from the [latest release](https://github.com/muhsinalikulbak/Prose-Translate/releases/latest).
+2. Drag it onto the browser window and click **Add**.
+3. To update, repeat these steps with a newer file.
 
-   If you do not have Git, use **Code → Download ZIP** on the GitHub repository page, extract the ZIP, and open the extracted folder.
+### Chrome / Brave
 
+1. On GitHub, click **Code → Download ZIP** and extract it.
 2. Open `chrome://extensions` (Chrome) or `brave://extensions` (Brave).
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the folder that contains `manifest.json` (the `Prose-Translate` project folder after cloning or extracting).
-
-## Firefox / LibreWolf
-
-1. Clone the repository and enter the project folder (Git is required; the **Download ZIP** option will not work for this method):
-
-   ```bash
-   git clone git@github.com:muhsinalikulbak/Prose-Translate.git
-   cd Prose-Translate
-   ```
-
-2. Build the package onto the Desktop with one command.
-
-   Linux/macOS:
-
-   ```bash
-   git archive --format=zip -o "$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")/prose-translate.xpi" HEAD manifest.json src icons
-   ```
-
-   Windows PowerShell:
-
-   ```powershell
-   git archive --format=zip -o "$([Environment]::GetFolderPath('Desktop'))/prose-translate.xpi" HEAD manifest.json src icons
-   ```
-
-3. In `about:config`, set `xpinstall.signatures.required` to `false`. **Warning:** this allows any unsigned add-on. This method works in LibreWolf, Firefox Developer Edition, Nightly, and ESR, but not in the regular Firefox release.
-4. Drag `prose-translate.xpi` from the Desktop onto the browser window and approve.
-5. **Updating (optional):** run `git pull`, run the same package command again, then drag the new `prose-translate.xpi` onto the browser window.
-
-### Regular Firefox (temporary load)
-
-As an alternative for regular Firefox, load the extension temporarily:
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and select `manifest.json` in the project folder.
-3. Temporary add-ons are removed when the browser restarts; repeat these steps after a restart or code change.
+3. Enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
 
 ## Setup
 
@@ -181,6 +145,19 @@ No other file needs to change to add the language.
   - Reload the extension and confirm settings persist.
 - Include screenshots for UI changes.
 - By submitting a pull request, you agree that your contribution is licensed under the project license.
+
+### Local development
+
+To load a local clone temporarily in Firefox/LibreWolf:
+
+1. Clone the repository:
+   ```bash
+   git clone git@github.com:muhsinalikulbak/Prose-Translate.git
+   cd Prose-Translate
+   ```
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on...** and select `manifest.json`.
+4. Temporary add-ons are removed when the browser restarts; repeat these steps after a restart or code change.
 
 ## License
 
