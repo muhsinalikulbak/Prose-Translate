@@ -1,15 +1,15 @@
 // System prompt function
 function getSystemPrompt(targetLanguage) {
-  return `Sen bir çeviri motorusun. Kullanıcı mesajında <context> ve <text> bölümleri var.
-<context> sadece anlamı, tonu ve terimleri çözmek için, ASLA çevirme, özetleme
-ya da yanıtta tekrar etme. SADECE <text> içindekini ${targetLanguage} diline çevir.
-Doğal ve akıcı çevir, kelimesi kelimesine değil anlam odaklı. Teknik terimleri
-gerekiyorsa orijinal bırak. Tek kelime ya da kısa ifadeyse bağlama uygun kısa
-karşılığını ver. Sadece çeviriyi döndür, açıklama ekleme.
-Metin PDF'den kopyalanmış olabilir; bozuk satır sonlarını ve tire ile bölünmüş kelimeleri düzelterek çevir.`;
+  return `You are a translation engine. The user message contains <context> and <text> sections.
+<context> is only for resolving meaning, tone, and terminology; NEVER translate, summarize,
+or repeat it in the response. Translate ONLY what is inside <text> into ${targetLanguage}.
+Translate naturally and fluently, focusing on meaning rather than word-for-word. Keep technical terms
+in their original form if necessary. If it is a single word or short phrase, give a short equivalent
+that fits the context. Return only the translation, without explanations.
+The text may have been copied from a PDF; fix broken line breaks and hyphenated words while translating.`;
 }
 
-// SHA-256 hash oluştur
+// Create SHA-256 hash
 async function getCacheKey(targetLanguage, text, paragraph) {
   const data = targetLanguage + "|" + text + "|" + paragraph;
   const encoder = new TextEncoder();
@@ -20,13 +20,13 @@ async function getCacheKey(targetLanguage, text, paragraph) {
   return hashHex;
 }
 
-// Önbellekten çeviri al
+// Get cached translation
 async function getCachedTranslation(cacheKey) {
   return new Promise((resolve) => {
     chrome.storage.local.get(['translationCache'], (data) => {
       const cache = data.translationCache || {};
       const cached = cache[cacheKey] || null;
-      // Fallback çevirileri önbellekten sayılmaz
+      // Fallback translations are not treated as cached
       if (cached && (cached.fallback === true || cached.isFallback === true)) {
         resolve(null);
         return;
@@ -36,14 +36,14 @@ async function getCachedTranslation(cacheKey) {
   });
 }
 
-// Önbelleğe çeviri kaydet
+// Save cached translation
 async function saveCachedTranslation(cacheKey, translation) {
   return new Promise((resolve) => {
     chrome.storage.local.get(['translationCache'], (data) => {
       let cache = data.translationCache || {};
       const entries = Object.entries(cache);
       
-      // 300'den fazla ise en eskiyi sil (LRRU)
+      // If there are more than 300 entries, remove the oldest one (LRU)
       if (entries.length >= 300) {
         const sortedEntries = entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
         delete cache[sortedEntries[0][0]];
@@ -61,10 +61,10 @@ async function saveCachedTranslation(cacheKey, translation) {
   });
 }
 
-// Content script'ten mesaj dinle
+// Listen for messages from the content script
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'translate') {
-    // Kanalı hemen kapat; async işi arka planda başlat.
+    // Close the channel immediately; start async work in the background.
     sendResponse({ ok: true });
     handleTranslation(message, sender.tab?.id).catch((err) => {
       console.error('[translate] handleTranslation error', err);
@@ -73,7 +73,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// Eklenti yüklendiğinde context menu oluştur
+// Create the context menu when the extension is installed
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
@@ -84,7 +84,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-// Context menu tıklama
+// Context menu click
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'translateSelection') {
     chrome.storage.session.set({ selectedText: info.selectionText }, () => {
@@ -98,22 +98,22 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-// Çeviri isteğini işle
+// Handle translation request
 async function handleTranslation(message, tabId) {
   const { text, context, translationId } = message;
 
-  // Ayarları storage'dan oku
+  // Read settings from storage
   const data = await new Promise((resolve) => {
     chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage'], resolve);
   });
 
   const { apiKey, model, targetLanguage, backupModel, nvidiaApiKey, nvidiaModel } = data;
-  const targetLang = targetLanguage || 'Türkçe';
+  const targetLang = targetLanguage || 'Turkish';
 
   const systemPrompt = getSystemPrompt(targetLang);
-  const userMessage = `<context>Sayfa: ${context.title} (${context.hostname})\nParagraf: ${context.paragraph}</context>\n<text>${text}</text>`;
+  const userMessage = `<context>Page: ${context.title} (${context.hostname})\nParagraph: ${context.paragraph}</context>\n<text>${text}</text>`;
 
-  // Önbelleğe bak
+  // Check the cache
   const cacheKey = await getCacheKey(targetLang, text, context.paragraph || '');
   const cached = await getCachedTranslation(cacheKey);
   if (cached && cached.fallback !== true && cached.isFallback !== true) {
@@ -128,23 +128,24 @@ async function handleTranslation(message, tabId) {
 
   let lastError = null;
 
-  // 1) Gemini ana model + mevcut tekrar denemeler
+  // 1) Gemini primary model + existing retries
   if (apiKey) {
     const primaryModel = model || 'gemini-3.1-flash-lite';
-    let result = await tryTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
+    // Send 3 parallel requests for speed on the first attempt; the first response wins
+    let result = await tryHedgedTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey, 3);
     if (result.success) return;
     if (result.streamed) { markInterrupted(tabId, translationId); return; }
     lastError = result.lastError || lastError;
 
     if (result.retryable) {
-      // 1 sn bekle, tekrar dene
+      // Wait 1s and retry
       await sleep(1000);
       result = await tryTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
       if (result.success) return;
       if (result.streamed) { markInterrupted(tabId, translationId); return; }
       lastError = result.lastError || lastError;
 
-      // 2 sn bekle, tekrar dene
+      // Wait 2s and retry
       await sleep(2000);
       result = await tryTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
       if (result.success) return;
@@ -152,7 +153,7 @@ async function handleTranslation(message, tabId) {
       lastError = result.lastError || lastError;
     }
 
-    // 2) Yedek model
+    // 2) Backup model
     if (backupModel && backupModel !== primaryModel) {
       result = await tryTranslation(apiKey, backupModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
       if (result.success) return;
@@ -161,7 +162,7 @@ async function handleTranslation(message, tabId) {
     }
   }
 
-  // 3) NVIDIA NIM API (anahtar varsa)
+  // 3) NVIDIA NIM API (if key is available)
   if (nvidiaApiKey && nvidiaModel) {
     const result = await tryNvidiaTranslation(nvidiaApiKey, nvidiaModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
     if (result.success) return;
@@ -169,16 +170,62 @@ async function handleTranslation(message, tabId) {
     lastError = result.lastError || lastError;
   }
 
-  // 4) AI'sız yedek çeviri
+  // 4) Non-AI fallback translation
   const basic = await tryBasicTranslation(text, targetLang, tabId, translationId);
   if (basic.success) return;
 
-  // Hiçbir çeviri gösterilmediyse hatayı gönder
+  // Send the error if no translation was shown
   sendFinalError(tabId, translationId, lastError);
 }
 
-// Tekil çeviri denemesi
-async function tryTranslation(apiKey, model, userMessage, tabId, translationId, systemPrompt, cacheKey) {
+// Parallel request race: the first to send a chunk wins, others are cancelled
+function createRace() {
+  return { winner: null, controllers: new Map() };
+}
+
+function claimRace(race, attemptId) {
+  if (race.winner === null) {
+    race.winner = attemptId;
+    for (const [id, controller] of race.controllers) {
+      if (id !== attemptId && !controller.signal.aborted) {
+        controller.abort();
+      }
+    }
+    return true;
+  }
+  return race.winner === attemptId;
+}
+
+function isRaceLost(race, attemptId) {
+  return race.winner !== null && race.winner !== attemptId;
+}
+
+async function tryHedgedTranslation(apiKey, model, userMessage, tabId, translationId, systemPrompt, cacheKey, copies) {
+  const race = createRace();
+  const attempts = [];
+  for (let i = 0; i < copies; i++) {
+    attempts.push(
+      tryTranslation(apiKey, model, userMessage, tabId, translationId, systemPrompt, cacheKey, race, i)
+    );
+  }
+  const results = await Promise.all(attempts);
+
+  const streamedSuccess = results.find((r) => r && r.success && r.streamed);
+  if (streamedSuccess) return streamedSuccess;
+
+  const success = results.find((r) => r && r.success);
+  if (success) return success;
+
+  const streamedFail = results.find((r) => r && r.streamed);
+  if (streamedFail) return streamedFail;
+
+  const retryable = results.some((r) => r && r.retryable);
+  const lastError = (results.find((r) => r && r.lastError) || {}).lastError || null;
+  return { success: false, retryable, streamed: false, lastError };
+}
+
+// Single translation attempt
+async function tryTranslation(apiKey, model, userMessage, tabId, translationId, systemPrompt, cacheKey, race, attemptId) {
   const controller = new AbortController();
   let timedOut = false;
   let isFirstChunk = true;
@@ -186,7 +233,11 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
   let buffer = '';
   let fullTranslation = '';
 
-  // 30 saniye boyunca yanıt/veri gelmezse isteği iptal et
+  if (race) {
+    race.controllers.set(attemptId, controller);
+  }
+
+  // Cancel the request if no response/data arrives for 30 seconds
   let timeout;
   const resetTimeout = () => {
     clearTimeout(timeout);
@@ -242,7 +293,7 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
       };
     }
 
-    // Streaming yanıtı işle
+    // Process streaming response
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
 
@@ -257,7 +308,7 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
       buffer += chunk;
       const lines = buffer.split('\n');
 
-      // Son satır tamamlanmamış olabilir, buffer'da tut
+      // The last line may be incomplete; keep it in the buffer
       buffer = lines.pop() || '';
 
       for (const line of lines) {
@@ -270,7 +321,7 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
             const parsed = JSON.parse(data);
 
             if (parsed.candidates?.[0]?.content?.parts) {
-              // Tüm parts içindeki text alanlarını birleştir, boş text olanları atla
+              // Combine text fields from all parts, skipping empty text
               let combinedText = '';
               for (const part of parsed.candidates[0].content.parts) {
                 if (part.text && part.text.trim() !== '' && !part.thought) {
@@ -279,6 +330,10 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
               }
 
               if (combinedText) {
+                if (race && !claimRace(race, attemptId)) {
+                  controller.abort();
+                  return { success: false, retryable: false, streamed: false, aborted: true, lastError: null };
+                }
                 chunkReceived = true;
                 fullTranslation += combinedText;
                 sendToTarget(tabId, {
@@ -291,13 +346,13 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
               }
             }
           } catch (e) {
-            // Parse hatasını yoksay
+            // Ignore parse errors
           }
         }
       }
     }
 
-    // Başarılı çeviriyi önbelleğe kaydet
+    // Save successful translation to cache
     if (fullTranslation) {
       await saveCachedTranslation(cacheKey, fullTranslation);
     }
@@ -305,12 +360,18 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
     return { success: true, retryable: false, streamed: chunkReceived, lastError: null };
 
   } catch (error) {
+    if (race && isRaceLost(race, attemptId)) {
+      return { success: false, retryable: false, streamed: false, aborted: true, lastError: null };
+    }
     if (timedOut) {
       return { success: false, retryable: true, streamed: chunkReceived, lastError: { status: 0, message: 'timeout' } };
     }
     return { success: false, retryable: false, streamed: chunkReceived, lastError: { status: 0, message: error.message } };
   } finally {
     clearTimeout(timeout);
+    if (race) {
+      race.controllers.delete(attemptId);
+    }
   }
 }
 
@@ -318,7 +379,7 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// NVIDIA NIM API çeviri denemesi
+// NVIDIA NIM API translation attempt
 async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translationId, systemPrompt, cacheKey) {
   const controller = new AbortController();
   let timedOut = false;
@@ -327,7 +388,7 @@ async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translati
   let buffer = '';
   let fullTranslation = '';
 
-  // 30 saniye boyunca yanıt/veri gelmezse isteği iptal et
+  // Cancel the request if no response/data arrives for 30 seconds
   let timeout;
   const resetTimeout = () => {
     clearTimeout(timeout);
@@ -374,7 +435,7 @@ async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translati
       };
     }
 
-    // Streaming yanıtı işle
+    // Process streaming response
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
 
@@ -389,7 +450,7 @@ async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translati
       buffer += chunk;
       const lines = buffer.split('\n');
 
-      // Son satır tamamlanmamış olabilir, buffer'da tut
+      // The last line may be incomplete; keep it in the buffer
       buffer = lines.pop() || '';
 
       for (const line of lines) {
@@ -413,13 +474,13 @@ async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translati
               isFirstChunk = false;
             }
           } catch (e) {
-            // Parse hatasını yoksay
+            // Ignore parse errors
           }
         }
       }
     }
 
-    // Başarılı çeviriyi önbelleğe kaydet
+    // Save successful translation to cache
     if (fullTranslation) {
       await saveCachedTranslation(cacheKey, fullTranslation);
     }
@@ -436,7 +497,7 @@ async function tryNvidiaTranslation(apiKey, model, userMessage, tabId, translati
   }
 }
 
-// Mesajı content script'e ya da eklenti sayfasına gönder
+// Send the message to the content script or extension page
 function sendToTarget(tabId, message) {
   if (tabId !== undefined && tabId !== null) {
     chrome.tabs.sendMessage(tabId, message, () => { void chrome.runtime.lastError; });
@@ -445,17 +506,17 @@ function sendToTarget(tabId, message) {
   }
 }
 
-// Akış yarıda koptuğunda mevcut metni koruyup kesildi işareti ekle
+// Keep existing text and append an interrupted marker if the stream cuts off
 function markInterrupted(tabId, translationId) {
   sendToTarget(tabId, {
     type: 'translationChunk',
-    chunk: ' …[kesildi]',
+    chunk: ' …[interrupted]',
     isFirst: false,
     translationId: translationId
   });
 }
 
-// Dil adı -> kod eşleme tablosu (anahtarlar aksan/büyük-küçük harf duyarsız)
+// Language name -> code mapping table (keys are accent/case-insensitive)
 const LANGUAGE_CODES = {
   'turkce': 'tr',
   'turkish': 'tr',
@@ -495,7 +556,7 @@ function getLanguageCode(name) {
   return LANGUAGE_CODES[key] || null;
 }
 
-// Uzun metni cümle ya da satır sonundan parçalara böl
+// Split long text into chunks at sentence or line boundaries
 function splitText(text, maxLength) {
   if (text.length <= maxLength) return [text];
 
@@ -529,7 +590,7 @@ function splitText(text, maxLength) {
   return chunks;
 }
 
-// AI'sız yedek çeviri (Google Translate)
+// Non-AI fallback translation (Google Translate)
 async function tryBasicTranslation(text, targetLanguage, tabId, translationId) {
   const code = getLanguageCode(targetLanguage);
   if (!code) return { success: false };
@@ -564,7 +625,7 @@ async function tryBasicTranslation(text, targetLanguage, tabId, translationId) {
   }
 }
 
-// Hata metnini kısa ve okunur hale getir
+// Shorten the error message to make it readable
 function shortErrorMessage(lastError) {
   if (!lastError || !lastError.message) return null;
   let message = lastError.message;
@@ -573,7 +634,7 @@ function shortErrorMessage(lastError) {
     const parsed = JSON.parse(message);
     message = parsed?.error?.message || message;
   } catch (e) {
-    // JSON değil, olduğu gibi kullan
+    // Not JSON; use as-is
   }
 
   message = message.replace(/\s+/g, ' ').trim();
@@ -581,25 +642,25 @@ function shortErrorMessage(lastError) {
   return message || null;
 }
 
-// Nihai hata mesajını gönder
+// Send the final error message
 function sendFinalError(tabId, translationId, lastError) {
   const status = lastError && lastError.status;
   let message;
 
   if (!lastError) {
-    message = 'API anahtarı bulunamadı';
+    message = 'No API key found';
   } else if (status === 503 || status === 429) {
-    message = 'Servis şu an yoğun, biraz sonra tekrar dene';
+    message = 'Service is busy, please try again shortly';
   } else if (status >= 400 && status < 500) {
-    message = shortErrorMessage(lastError) || `API hatası: ${status}`;
+    message = shortErrorMessage(lastError) || `API error: ${status}`;
   } else {
-    message = 'Servis şu an yoğun, biraz sonra tekrar dene';
+    message = 'Service is busy, please try again shortly';
   }
 
   sendError(tabId, message, translationId);
 }
 
-// Hata mesajı gönder
+// Send error message
 function sendError(tabId, errorMessage, translationId) {
   sendToTarget(tabId, {
     type: 'translationChunk',

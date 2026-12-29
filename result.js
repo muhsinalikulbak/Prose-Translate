@@ -1,28 +1,43 @@
 let currentTranslationId = null;
 let translationStarted = false;
-let currentTheme = 'sepia';
+let currentTheme = 'dark';
+let currentFont = 3;
+
+const FONTS = [
+  { id: 'sans', label: 'Sans', stack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
+  { id: 'serif', label: 'Serif', stack: "Georgia, 'Times New Roman', serif" },
+  { id: 'mono', label: 'Mono', stack: "'SFMono-Regular', Consolas, 'Courier New', monospace" },
+  { id: 'rounded', label: 'Rounded', stack: "'Trebuchet MS', 'Segoe UI', sans-serif" },
+  { id: 'comic', label: 'Comic', stack: "'Comic Sans MS', 'Chalkboard SE', cursive" }
+];
 
 function getPreferredTheme(theme) {
-  if (theme === 'sepia' || theme === 'slate' || theme === 'dark') return theme;
+  if (theme === 'sepia' || theme === 'pink' || theme === 'slate' || theme === 'night' || theme === 'dark') return theme;
   if (theme === 'light') return 'sepia';
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'sepia';
+  return 'dark';
 }
 
 function getThemeIcon(theme) {
+  if (theme === 'pink') return '🌸';
   if (theme === 'slate') return '◑';
+  if (theme === 'night') return '🕯️';
   if (theme === 'dark') return '🌙';
   return '📜';
 }
 
 function getThemeLabel(theme) {
+  if (theme === 'pink') return 'Pink';
   if (theme === 'slate') return 'Slate';
+  if (theme === 'night') return 'Night Light';
   if (theme === 'dark') return 'Dark';
   return 'Sepia';
 }
 
 function getNextTheme(theme) {
-  if (theme === 'sepia') return 'slate';
-  if (theme === 'slate') return 'dark';
+  if (theme === 'sepia') return 'pink';
+  if (theme === 'pink') return 'slate';
+  if (theme === 'slate') return 'night';
+  if (theme === 'night') return 'dark';
   return 'sepia';
 }
 
@@ -33,6 +48,30 @@ function applyTheme(theme) {
   if (toggle) {
     toggle.textContent = getThemeIcon(currentTheme);
     toggle.title = 'Theme: ' + getThemeLabel(currentTheme);
+  }
+}
+
+function getFontIndex(fontId) {
+  const index = FONTS.findIndex((font) => font.id === fontId);
+  if (index !== -1) return index;
+  const defaultIndex = FONTS.findIndex((font) => font.id === 'rounded');
+  return defaultIndex === -1 ? 0 : defaultIndex;
+}
+
+function getNextFont(index) {
+  return (index + 1) % FONTS.length;
+}
+
+function applyFont(fontIdOrIndex) {
+  currentFont = typeof fontIdOrIndex === 'number'
+    ? fontIdOrIndex
+    : getFontIndex(fontIdOrIndex);
+  document.documentElement.style.setProperty('--content-font', FONTS[currentFont].stack);
+  const toggle = document.getElementById('fontToggle');
+  if (toggle) {
+    toggle.title = 'Font: ' + FONTS[currentFont].label;
+    const label = toggle.querySelector('.font-name');
+    if (label) label.textContent = FONTS[currentFont].label;
   }
 }
 
@@ -51,21 +90,40 @@ if (themeToggle) {
   });
 }
 
-chrome.storage.local.get(['theme'], (data) => {
+const fontToggle = document.getElementById('fontToggle');
+if (fontToggle) {
+  fontToggle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  fontToggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const newFont = getNextFont(currentFont);
+    applyFont(newFont);
+    chrome.storage.local.set({ font: FONTS[newFont].id });
+  });
+}
+
+chrome.storage.local.get(['theme', 'font'], (data) => {
   applyTheme(data.theme);
+  applyFont(data.font);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.theme) {
     applyTheme(changes.theme.newValue);
   }
+  if (area === 'local' && changes.font) {
+    applyFont(changes.font.newValue);
+  }
 });
 
-// Sayfa yüklendiğinde
+// When the page is loaded
 document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.session.get(['selectedText'], (data) => {
     if (!data.selectedText) {
-      showError('Metin bulunamadı.');
+      showError('Text not found.');
       return;
     }
 
@@ -85,17 +143,17 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.runtime.sendMessage(message, (response) => {
       if (chrome.runtime.lastError) {
         if (!translationStarted) {
-          showError('Hata: ' + chrome.runtime.lastError.message);
+          showError('Error: ' + chrome.runtime.lastError.message);
         }
       }
     });
   });
 });
 
-// Streaming yanıtı al
+// Handle streaming response
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'translationChunk') {
-    // Sadece aktif çeviri ID'si ile eşleşen chunk'ları işle
+    // Process only chunks matching the active translation ID
     if (message.translationId && currentTranslationId && message.translationId !== currentTranslationId) {
       return;
     }
@@ -127,7 +185,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// AI'sız çeviri notunu göster
+// Show the non-AI translation note
 function showFallbackNote() {
   const note = document.getElementById('fallbackNote');
   if (note) note.style.display = 'block';
@@ -138,7 +196,7 @@ function hideFallbackNote() {
   if (note) note.style.display = 'none';
 }
 
-// Hata göster
+// Show error
 function showError(message) {
   const content = document.getElementById('content');
   content.textContent = message;

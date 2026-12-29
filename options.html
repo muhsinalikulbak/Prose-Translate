@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prose Çeviri - Ayarlar</title>
+  <title>Prose Translate - Settings</title>
   <style>
     * {
       margin: 0;
@@ -146,60 +146,62 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>Prose Çeviri Ayarları</h1>
-      <p>Google Gemini API yapılandırması</p>
+      <h1>Prose Translate Settings</h1>
+      <p>Google Gemini API configuration</p>
     </div>
     <div class="content">
       <div class="form-group">
-        <label for="apiKey">API Anahtarı</label>
+        <label for="apiKey">API Key</label>
         <input type="password" id="apiKey" placeholder="AIza...">
-        <div class="help-text">Google Gemini API anahtarınızı girin. Bu anahtar sadece tarayıcınızda saklanır.</div>
+        <div class="help-text">Enter your Google Gemini API key. This key is stored only in your browser.</div>
       </div>
 
       <div class="form-group">
         <label for="model">Model</label>
         <input type="text" id="model" placeholder="gemini-3.8-flash" value="gemini-3.8-flash">
-        <div class="help-text">Çeviri için kullanılacak model adını girin (örn: gemini-3.8-flash).</div>
+        <div class="help-text">Enter the model name to use for translation (e.g. gemini-3.8-flash).</div>
       </div>
 
       <div class="form-group">
-        <label for="backupModel">Yedek Model</label>
+        <label for="backupModel">Backup Model</label>
         <input type="text" id="backupModel" placeholder="gemini-3.5-flash-lite" value="gemini-3.5-flash-lite">
-        <div class="help-text">Ana model başarısız olursa kullanılacak yedek model (varsayılan: gemini-3.5-flash-lite).</div>
+        <div class="help-text">Backup model used if the primary model fails (default: gemini-3.5-flash-lite).</div>
       </div>
 
       <div class="form-group">
-        <label for="nvidiaApiKey">NVIDIA API Anahtarı</label>
+        <label for="nvidiaApiKey">NVIDIA API Key</label>
         <input type="password" id="nvidiaApiKey" placeholder="nvapi-...">
-        <div class="help-text">NVIDIA NIM API anahtarı (opsiyonel). Gemini başarısız olursa kullanılır.</div>
+        <div class="help-text">NVIDIA NIM API key (optional). Used if Gemini fails.</div>
       </div>
 
       <div class="form-group">
         <label for="nvidiaModel">NVIDIA Model</label>
         <input type="text" id="nvidiaModel" placeholder="meta/llama-3.3-70b-instruct">
-        <div class="help-text">NVIDIA API için kullanılacak model adı (örn: meta/llama-3.3-70b-instruct).</div>
+        <div class="help-text">Model name to use for the NVIDIA API (e.g. meta/llama-3.3-70b-instruct).</div>
       </div>
 
       <div class="form-group">
-        <label for="targetLanguage">Hedef Dil</label>
-        <input type="text" id="targetLanguage" placeholder="Türkçe" value="Türkçe">
-        <div class="help-text">Çevirinin yapılacağı dili girin (varsayılan: Türkçe).</div>
+        <label for="targetLanguage">Target Language</label>
+        <input type="text" id="targetLanguage" placeholder="Turkish" value="Turkish">
+        <div class="help-text">Enter the language to translate into (default: Turkish).</div>
       </div>
 
       <div class="form-group">
         <label for="theme">Theme</label>
         <select id="theme">
           <option value="sepia">Sepia</option>
+          <option value="pink">Pink</option>
           <option value="slate">Slate</option>
+          <option value="night">Night Light</option>
           <option value="dark">Dark</option>
         </select>
-        <div class="help-text">Çeviri kutusunun ve sonuç penceresinin teması.</div>
+        <div class="help-text">Theme for the translation box and result window.</div>
       </div>
 
       <div class="buttons">
-        <button class="button button-primary" id="saveButton">Kaydet</button>
-        <button class="button button-secondary" id="resetButton">Sıfırla</button>
-        <button class="button button-secondary" id="clearCacheButton" style="margin-left: auto;">Önbelleği Temizle</button>
+        <button class="button button-primary" id="saveButton">Save</button>
+        <button class="button button-secondary" id="resetButton">Reset</button>
+        <button class="button button-secondary" id="clearCacheButton" style="margin-left: auto;">Clear Cache</button>
       </div>
 
       <div class="status" id="status"></div>

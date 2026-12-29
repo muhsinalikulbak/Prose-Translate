@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="24" fill="#2563eb"/>
-  <text x="64" y="85" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="white" text-anchor="middle">P</text>
-  <text x="64" y="115" font-family="Arial, sans-serif" font-size="20" fill="white" text-anchor="middle">Çeviri</text>
+  <rect width="128" height="128" rx="28" fill="#2563eb"/>
+  <rect x="6" y="6" width="116" height="116" rx="23" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+  <text x="64" y="79" font-family="Arial, Helvetica, sans-serif" font-size="80" font-weight="bold" fill="#ffffff" text-anchor="middle">P</text>
+  <text x="64" y="113" font-family="'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0.2">Translate</text>
 </svg>

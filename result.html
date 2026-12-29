@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,6 +16,16 @@
       --error-text: #a62b2b;
       --error-border: #dfa8a2;
     }
+    :root[data-theme="pink"] {
+      --bg: #fff1f6;
+      --text: #4a2733;
+      --header-bg: #ffe0eb;
+      --border: #f4bdd0;
+      --muted: #9a6578;
+      --error-bg: #fee2e2;
+      --error-text: #b42340;
+      --error-border: #f3a6b8;
+    }
     :root[data-theme="slate"] {
       --bg: #2b303b;
       --text: #d8dee9;
@@ -25,6 +35,16 @@
       --error-bg: #45292e;
       --error-text: #f28b82;
       --error-border: #7a3e46;
+    }
+    :root[data-theme="night"] {
+      --bg: #1a120b;
+      --text: #f4d7ad;
+      --header-bg: #261b10;
+      --border: #42301c;
+      --muted: #b89467;
+      --error-bg: #3b1d14;
+      --error-text: #ff9d7a;
+      --error-border: #6d3221;
     }
     :root[data-theme="dark"] {
       --bg: #18181b;
@@ -52,10 +72,10 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
       border: 1px solid var(--border);
     }
-    .theme-toggle {
+    .theme-toggle,
+    .font-toggle {
       position: absolute;
       top: 8px;
-      right: 8px;
       background: none;
       border: none;
       cursor: pointer;
@@ -69,7 +89,29 @@
       border-radius: 4px;
       padding: 0;
     }
-    .theme-toggle:hover {
+    .theme-toggle {
+      right: 8px;
+    }
+    .font-toggle {
+      right: 40px;
+      width: auto;
+      padding: 0 6px;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .font-icon {
+      font-size: 13px;
+      font-weight: 700;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .font-name {
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .theme-toggle:hover,
+    .font-toggle:hover {
       background: var(--border);
       color: var(--text);
     }
@@ -78,8 +120,10 @@
       color: var(--text);
       white-space: pre-wrap;
       word-wrap: break-word;
+      font-family: var(--content-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
       font-size: 16px;
-      padding-right: 32px;
+      font-weight: 700;
+      padding-right: 110px;
     }
     .error {
       color: var(--error-text);
@@ -102,8 +146,9 @@
 </head>
 <body>
   <div class="container">
+    <button class="font-toggle" id="fontToggle" title="Font: Sans"><span class="font-icon">Aa</span><span class="font-name">Sans</span></button>
     <button class="theme-toggle" id="themeToggle" title="Theme: Sepia">📜</button>
-    <div class="translation-content" id="content">Yükleniyor...</div>
+    <div class="translation-content" id="content">Loading...</div>
     <div class="fallback-note" id="fallbackNote" style="display: none;">Basic translation (AI unavailable)</div>
   </div>
   <script src="result.js"></script>

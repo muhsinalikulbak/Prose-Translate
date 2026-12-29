@@ -1,4 +1,4 @@
-// DOM elementleri
+// DOM elements
 const apiKeyInput = document.getElementById('apiKey');
 const modelSelect = document.getElementById('model');
 const backupModelInput = document.getElementById('backupModel');
@@ -11,18 +11,18 @@ const resetButton = document.getElementById('resetButton');
 const clearCacheButton = document.getElementById('clearCacheButton');
 const statusDiv = document.getElementById('status');
 
-// Sayfa yüklendiğinde ayarları getir
+// Load settings when the page is loaded
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings();
 });
 
 function getPreferredTheme(theme) {
-  if (theme === 'sepia' || theme === 'slate' || theme === 'dark') return theme;
+  if (theme === 'sepia' || theme === 'pink' || theme === 'slate' || theme === 'night' || theme === 'dark') return theme;
   if (theme === 'light') return 'sepia';
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'sepia';
+  return 'dark';
 }
 
-// Ayarları yükle
+// Load settings
 function loadSettings() {
   chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage', 'theme'], (data) => {
     if (data.apiKey) {
@@ -47,7 +47,7 @@ function loadSettings() {
   });
 }
 
-// Ayarları kaydet
+// Save settings
 saveButton.addEventListener('click', () => {
   const settings = {
     apiKey: apiKeyInput.value.trim(),
@@ -55,50 +55,50 @@ saveButton.addEventListener('click', () => {
     backupModel: backupModelInput.value.trim() || 'gemini-3.5-flash-lite',
     nvidiaApiKey: nvidiaApiKeyInput.value.trim(),
     nvidiaModel: nvidiaModelInput.value.trim(),
-    targetLanguage: targetLanguageInput.value.trim() || 'Türkçe',
+    targetLanguage: targetLanguageInput.value.trim() || 'Turkish',
     theme: themeSelect.value
   };
 
   chrome.storage.local.set(settings, () => {
     if (chrome.runtime.lastError) {
-      showStatus('Ayarlar kaydedilemedi: ' + chrome.runtime.lastError.message, 'error');
+      showStatus('Could not save settings: ' + chrome.runtime.lastError.message, 'error');
     } else {
-      showStatus('Ayarlar başarıyla kaydedildi!', 'success');
+      showStatus('Settings saved successfully!', 'success');
     }
   });
 });
 
-// Ayarları sıfırla
+// Reset settings
 resetButton.addEventListener('click', () => {
   apiKeyInput.value = '';
   modelSelect.value = 'gemini-3.8-flash';
   backupModelInput.value = 'gemini-3.5-flash-lite';
   nvidiaApiKeyInput.value = '';
   nvidiaModelInput.value = '';
-  targetLanguageInput.value = 'Türkçe';
+  targetLanguageInput.value = 'Turkish';
   themeSelect.value = getPreferredTheme(undefined);
 
   chrome.storage.local.remove(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage', 'theme'], () => {
     if (chrome.runtime.lastError) {
-      showStatus('Ayarlar sıfırlanamadı: ' + chrome.runtime.lastError.message, 'error');
+      showStatus('Could not reset settings: ' + chrome.runtime.lastError.message, 'error');
     } else {
-      showStatus('Ayarlar sıfırlandı.', 'success');
+      showStatus('Settings reset.', 'success');
     }
   });
 });
 
-// Önbelleği temizle
+// Clear cache
 clearCacheButton.addEventListener('click', () => {
   chrome.storage.local.remove(['translationCache'], () => {
     if (chrome.runtime.lastError) {
-      showStatus('Önbellek temizlenemedi: ' + chrome.runtime.lastError.message, 'error');
+      showStatus('Could not clear cache: ' + chrome.runtime.lastError.message, 'error');
     } else {
-      showStatus('Önbellek temizlendi.', 'success');
+      showStatus('Cache cleared.', 'success');
     }
   });
 });
 
-// Durum mesajı göster
+// Show status message
 function showStatus(message, type) {
   statusDiv.textContent = message;
   statusDiv.className = `status ${type}`;
