@@ -82,10 +82,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     return false;
   }
+  if (message.type === 'openOptions') {
+    chrome.runtime.openOptionsPage();
+    sendResponse({ ok: true });
+    return false;
+  }
 });
 
 // Create the context menu when the extension is installed
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'translateSelection',
@@ -93,6 +98,14 @@ chrome.runtime.onInstalled.addListener(() => {
       contexts: ['selection']
     });
   });
+  if (details.reason === 'install') {
+    chrome.runtime.openOptionsPage();
+  }
+});
+
+// Open settings from the toolbar button
+chrome.action.onClicked.addListener(() => {
+  chrome.runtime.openOptionsPage();
 });
 
 // Context menu click
@@ -121,6 +134,7 @@ async function handleTranslation(message, tabId) {
   const { apiKey, model, backupModel, nvidiaApiKey, nvidiaModel, targetLanguage, sourceLanguage } = data;
   const targetLang = getTargetLanguage(targetLanguage);
   const sourceLang = getSourceLanguage(sourceLanguage);
+  const noApiKey = !apiKey && !nvidiaApiKey;
 
   const systemPrompt = getSystemPrompt(targetLang, sourceLang);
   const userMessage = `<context>Page: ${context.title} (${context.hostname})\nParagraph: ${context.paragraph}</context>\n<text>${text}</text>`;
@@ -176,15 +190,16 @@ async function handleTranslation(message, tabId) {
   }
 
   // 3) NVIDIA NIM API (if key is available)
-  if (nvidiaApiKey && nvidiaModel) {
-    const result = await tryNvidiaTranslation(nvidiaApiKey, nvidiaModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
+  if (nvidiaApiKey) {
+    const nvidiaModelName = nvidiaModel || DEFAULT_NVIDIA_MODEL;
+    const result = await tryNvidiaTranslation(nvidiaApiKey, nvidiaModelName, userMessage, tabId, translationId, systemPrompt, cacheKey);
     if (result.success) return;
     if (result.streamed) { markInterrupted(tabId, translationId); return; }
     lastError = result.lastError || lastError;
   }
 
   // 4) Non-AI fallback translation
-  const basic = await tryBasicTranslation(text, targetLang, sourceLang, tabId, translationId);
+  const basic = await tryBasicTranslation(text, targetLang, sourceLang, tabId, translationId, noApiKey);
   if (basic.success) return;
 
   // Send the error if no translation was shown
@@ -262,14 +277,14 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
   resetTimeout();
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
+    const buildRequestBody = (includeThinkingConfig) => {
+      const generationConfig = { maxOutputTokens: 4096 };
+      if (includeThinkingConfig) {
+        generationConfig.thinkingConfig = model.toLowerCase().includes('flash-lite')
+          ? { thinkingLevel: 'minimal' }
+          : { thinkingBudget: 0 };
+      }
+      return JSON.stringify({
         contents: [
           {
             parts: [
@@ -286,14 +301,26 @@ async function tryTranslation(apiKey, model, userMessage, tabId, translationId, 
             }
           ]
         },
-        generationConfig: {
-          maxOutputTokens: 4096,
-          thinkingConfig: {
-            thinkingBudget: 0
-          }
-        }
-      })
+        generationConfig
+      });
+    };
+
+    const sendRequest = (includeThinkingConfig) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      signal: controller.signal,
+      body: buildRequestBody(includeThinkingConfig)
     });
+
+    let response = await sendRequest(true);
+    if (response.status === 400) {
+      await response.text().catch(() => {});
+      resetTimeout();
+      response = await sendRequest(false);
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -564,7 +591,7 @@ function splitText(text, maxLength) {
 }
 
 // Non-AI fallback translation (Google Translate)
-async function tryBasicTranslation(text, targetLanguage, sourceLanguage, tabId, translationId) {
+async function tryBasicTranslation(text, targetLanguage, sourceLanguage, tabId, translationId, noApiKey) {
   const target = findLanguage(targetLanguage);
   if (!target) return { success: false };
 
@@ -594,6 +621,7 @@ async function tryBasicTranslation(text, targetLanguage, sourceLanguage, tabId, 
       chunk: translated,
       isFirst: true,
       fallback: true,
+      noApiKey: noApiKey,
       translationId: translationId
     });
 

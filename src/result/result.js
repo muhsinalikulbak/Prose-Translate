@@ -76,6 +76,16 @@ const targetLanguageSelect = document.getElementById('targetLanguage');
 populateLanguageSelect(sourceLanguageSelect, true);
 populateLanguageSelect(targetLanguageSelect, false);
 
+const fallbackNote = document.getElementById('fallbackNote');
+if (fallbackNote) {
+  fallbackNote.addEventListener('click', () => {
+    if (!fallbackNote.classList.contains('clickable')) return;
+    chrome.runtime.sendMessage({ type: 'openOptions' }, () => {
+      void chrome.runtime.lastError;
+    });
+  });
+}
+
 [sourceLanguageSelect, targetLanguageSelect].forEach((select) => {
   select.addEventListener('mousedown', (e) => {
     e.stopPropagation();
@@ -193,15 +203,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message.fallback) {
-      showFallbackNote();
+      showFallbackNote(message.noApiKey);
     }
   }
 });
 
 // Show the non-AI translation note
-function showFallbackNote() {
+function showFallbackNote(noApiKey) {
   const note = document.getElementById('fallbackNote');
-  if (note) note.style.display = 'block';
+  if (!note) return;
+  note.textContent = noApiKey
+    ? 'Basic translation. Add an API key'
+    : 'Basic translation (AI unavailable)';
+  note.classList.toggle('clickable', Boolean(noApiKey));
+  note.title = noApiKey ? 'Open settings' : '';
+  note.style.display = 'block';
 }
 
 function hideFallbackNote() {

@@ -8,52 +8,88 @@ _Screenshot placeholder: add a screenshot of the translation box here._
 
 - Translate selected text on any web page from a small floating button.
 - Right-click a selection and choose **Translate** to open the translation in a popup window, which also works for PDFs.
-- Streaming translation results with automatic box sizing, dragging, and resizing from any corner or edge.
-- Translation cache to avoid repeating identical requests.
-- Multiple backends: Google Gemini primary and backup models, optional NVIDIA NIM, and a non-AI Google Translate fallback.
-- Five themes (Sepia, Pink, Slate, Night Light, Dark), five fonts (Sans, Serif, Mono, Rounded, Comic), and adjustable font size.
+- Streaming translation results with automatic box sizing, dragging, and resizing from any edge or corner in the translation box.
+- Translation cache to avoid repeating identical successful AI requests.
+- AI providers: Google Gemini (primary and backup models) and NVIDIA NIM. NVIDIA works alone or after Gemini when both keys are saved.
+- Basic Google Translate fallback when no API key is saved or all configured AI providers fail.
+- No built-in API keys: each user adds their own Google Gemini or NVIDIA key, and one key is enough.
+- Five themes (Sepia, Pink, Slate, Night Light, Dark), five fonts (Sans, Serif, Mono, Rounded, Comic), and adjustable font size in the translation box.
+- Settings page with dark, light, and sepia themes (dark by default).
+- Supported languages: Turkish and English, with **Auto detect** for the source language.
 - Source and target language selects in the extension settings, the translation box, and the result window.
-- Changing a language in the translation box or result window saves the setting and immediately retranslates the same text.
-- Keyboard and mouse conveniences: press Esc to close the box, click outside to dismiss it, and reset appearance settings to defaults.
+- Changing a language in the translation box or result window saves the setting and immediately retranslates the same text. On the settings page, changes take effect after clicking **Save**.
+- The translation box translates at most 5000 characters at a time.
+- Keyboard and mouse conveniences for the translation box: press Esc or click outside to close it, drag to move it, resize it, and reset appearance settings to defaults.
+- When no API key is saved, the fallback note **Basic translation. Add an API key** opens the settings page when clicked.
+- **Reset** on the settings page also removes saved API keys.
 
 ## Installation
 
-1. Clone this repository.
+1. Clone the repository and enter the project folder:
+
+   ```bash
+   git clone git@github.com:muhsinalikulbak/Prose-Translate.git
+   cd Prose-Translate
+   ```
+
+   If you do not have Git, use **Code → Download ZIP** on the GitHub repository page, extract the ZIP, and open the extracted folder.
+
 2. Open `chrome://extensions` (Chrome) or `brave://extensions` (Brave).
 3. Enable **Developer mode**.
-4. Click **Load unpacked** and select this project folder.
+4. Click **Load unpacked** and select the folder that contains `manifest.json` (the `Prose-Translate` project folder after cloning or extracting).
 
 ## Setup
 
-1. Get a free Google Gemini API key from Google AI Studio.
-2. Open the extension settings page and paste the key into **API Key**.
-3. Optionally add an **NVIDIA API Key** and **NVIDIA Model** for the NVIDIA NIM fallback.
-4. Review the model fields:
-   - The default primary model is `gemini-3.8-flash`.
-   - The default backup model is `gemini-3.5-flash-lite`.
-   - You can enter another model name for either field.
-5. Choose the source and target languages, then click **Save**.
+The extension does not include built-in API keys. For AI translation, each user needs their own Google Gemini or NVIDIA API key; one key is enough. Keys are free to get within each provider's free-tier limits. Other providers' keys do not work. In the API settings, only the model names have defaults.
+
+1. Open the extension settings page. It opens automatically on first install; you can also click the toolbar icon or use the extension's **Options** menu item.
+2. Click one of the **Get a free key** links to get a Google Gemini key (Google AI Studio) or an NVIDIA key (NVIDIA build).
+3. Paste the key into **API Key** and click **Save & Test**:
+   - Keys starting with `nvapi-` are saved as NVIDIA keys. All other keys are saved as Google Gemini keys.
+   - The Gemini test checks the key and the configured primary model without generating text.
+   - The NVIDIA test sends a small chat request.
+   - The status area shows the detected provider and either a success message or the API error message.
+   - An empty field does not erase an existing saved key.
+4. Saved providers are listed below the field, each with a **Remove** button.
+5. If both keys are saved, Gemini is tried first and NVIDIA is tried after Gemini fails. If only an NVIDIA key is saved, NVIDIA is used directly.
+6. Open **Advanced** to review or change the model fields:
+   - Default primary Gemini model: `gemini-3.8-flash`.
+   - Default backup Gemini model: `gemini-3.5-flash-lite`.
+   - Default NVIDIA model: `meta/llama-3.3-70b-instruct`.
+7. Choose the source and target languages and translation theme, then click **Save**. Changing these settings on this page does not retranslate automatically.
+8. Use the top-right selector on the settings page to switch its theme between **Dark** (default), **Light**, and **Sepia**.
+9. **Reset** removes saved API keys and resets settings; **Clear Cache** clears cached translations.
 
 ## Usage
 
-- **Translate selected text:** select text on a page and click the **Translate** button that appears near the selection.
-- **PDFs and context menu:** select text, right-click, and choose **Translate**. A result window opens with the translation.
+- **Translate selected text:** select text on a web page and click the **Translate** button that appears near the selection. The translation box translates at most 5000 characters from a selection; longer selections are truncated for the request.
+- **PDFs and context menu:** select text, right-click, and choose **Translate**. A result window opens with the translation. The result window sends the full selected text without the translation box's 5000-character limit.
 - **Translation box controls:**
   - Drag the header to move the box.
   - Use the gear button to open the language settings row.
-  - Use the font button to cycle fonts, the `−` / `+` buttons to change font size, and the reset button to restore defaults.
+  - Use the font button to cycle fonts, the `−` / `+` buttons to change font size, and the reset button to restore default theme, font, and font size and re-fit the box.
   - Use the theme button to cycle themes and the close button to close the box.
-  - Drag any resize handle to resize the box.
-- **Language settings:** choose a source language (`Auto detect` or a supported language) and a target language from the gear row in the translation box, the gear button in the result window, or the extension settings page. Changing a select saves the setting and retranslates the same text.
-- The result window also has theme, font, and language controls.
+  - Drag any edge or corner resize handle to resize the box.
+  - Press Esc or click outside the box to close it.
+- **Language settings:**
+  - Supported languages are Turkish and English; the source can be set to **Auto detect**.
+  - In the translation box and result window, changing a language select saves the setting and immediately retranslates the same text.
+  - On the settings page, changing languages does not retranslate; click **Save** for the change to take effect.
+- **Result window:** has theme, font, and language controls. Font size, reset, dragging, resizing, Esc, and click-outside closing apply to the translation box only.
+- **Fallback note:** if no API key is saved and the basic translation is shown, the note says **Basic translation. Add an API key** and opens the settings page when clicked. If a key is saved but AI translation fails and the basic fallback is shown, the note says **Basic translation (AI unavailable)**.
+- **Settings page theme:** the settings page is dark by default; use the top-right selector to switch to Light or Sepia.
 
 ## Privacy
 
-- The selected text, page title, hostname, and nearby paragraph text are sent to Google Gemini for translation.
-- If you configure an NVIDIA NIM key, the text and context are also sent to NVIDIA when Gemini fails.
-- On the free Gemini tier, Google may use this content to improve its products, and human reviewers may read it. Do not translate sensitive text.
-- If AI translation fails, the selected text is sent to an unofficial Google Translate endpoint as a fallback. That endpoint may stop working at any time.
-- API keys and the translation cache are stored locally in your browser. The extension does not run its own server.
+- Text is sent to whichever provider is configured:
+  - With a Google Gemini key, translation requests go to Google Gemini. The backup Gemini model may also be tried if the primary model fails.
+  - With an NVIDIA key, translation requests go to NVIDIA NIM. If both keys are saved, Gemini is tried first and NVIDIA is used only if Gemini fails.
+  - The selected text is sent to the basic Google Translate endpoint when no API key is saved or when all configured AI attempts fail.
+- For web-page translations, the request includes the selected text, the page title, the hostname, and a short excerpt of nearby block text around the selection (used as context).
+- For context-menu translations in the result window, no real page title, hostname, or surrounding paragraph is sent; the request uses a fixed `PDF` placeholder for the title and empty hostname and paragraph fields.
+- On the free Gemini tier, Google may use content to improve its products, and human reviewers may read it. Check each provider's data-use terms; do not translate sensitive text.
+- The Google Translate fallback uses an unofficial endpoint and may stop working at any time.
+- API keys and the translation cache are stored locally in your browser (`chrome.storage.local`); the selected text for the result window is stored temporarily in `chrome.storage.session`. The extension does not run its own server.
 
 ## Project structure
 
@@ -102,9 +138,11 @@ No other file needs to change to add the language.
 - Test manually before submitting:
   - Select text on a normal web page and translate it.
   - Translate a PDF selection through the context menu.
-  - Try theme, font, font size, reset, drag, resize, and close.
-  - Change source and target languages in the box, result window, and options page.
-  - Test with and without API keys, including the fallback path.
+  - In the translation box, try theme, font, font size, reset, drag, resize, Esc, click-outside, and close.
+  - In the result window, try theme, font, and language settings.
+  - Change source and target languages in the box and result window (automatic retranslation) and on the settings page (after **Save**).
+  - Test with no key, a Gemini key only, an NVIDIA key only, and both keys, including the fallback path and the **Basic translation. Add an API key** note.
+  - Check that **Reset** on the settings page removes saved keys.
   - Reload the extension and confirm settings persist.
 - Include screenshots for UI changes.
 - By submitting a pull request, you agree that your contribution is licensed under the project license.

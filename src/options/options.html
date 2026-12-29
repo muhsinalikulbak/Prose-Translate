@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,26 +11,133 @@
       box-sizing: border-box;
     }
 
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #18181b;
+      --text: #e4e4e7;
+      --muted: #9ca3af;
+      --container-bg: #222226;
+      --header-bg: #1e3a8a;
+      --header-text: #eff6ff;
+      --header-control-bg: rgba(255, 255, 255, 0.12);
+      --header-control-border: rgba(255, 255, 255, 0.35);
+      --border: #3f3f46;
+      --input-bg: #18181b;
+      --input-border: #4b5563;
+      --placeholder: #71717a;
+      --surface-bg: #2a2a2f;
+      --surface-border: #3f3f46;
+      --link: #93c5fd;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-text: #ffffff;
+      --focus-ring: rgba(96, 165, 250, 0.25);
+      --secondary-bg: #3f3f46;
+      --secondary-hover: #52525b;
+      --secondary-text: #e4e4e7;
+      --danger: #f87171;
+      --success-bg: #14532d;
+      --success-text: #dcfce7;
+      --success-border: #166534;
+      --error-bg: #3f1d1d;
+      --error-text: #fca5a5;
+      --error-border: #7f1d1d;
+      --shadow: rgba(0, 0, 0, 0.4);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f5f5;
+      --text: #1a1a1a;
+      --muted: #666;
+      --container-bg: #ffffff;
+      --header-bg: #2563eb;
+      --header-text: #ffffff;
+      --header-control-bg: rgba(255, 255, 255, 0.12);
+      --header-control-border: rgba(255, 255, 255, 0.35);
+      --border: #d1d5db;
+      --input-bg: #ffffff;
+      --input-border: #d1d5db;
+      --placeholder: #9ca3af;
+      --surface-bg: #f9fafb;
+      --surface-border: #e5e7eb;
+      --link: #2563eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --focus-ring: rgba(37, 99, 235, 0.1);
+      --secondary-bg: #e5e7eb;
+      --secondary-hover: #d1d5db;
+      --secondary-text: #1a1a1a;
+      --danger: #dc2626;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --success-border: #bbf7d0;
+      --error-bg: #fef2f2;
+      --error-text: #dc2626;
+      --error-border: #fecaca;
+      --shadow: rgba(0, 0, 0, 0.1);
+    }
+
+    :root[data-theme="sepia"] {
+      color-scheme: light;
+      --bg: #f4ecd8;
+      --text: #3b3226;
+      --muted: #7a6d5a;
+      --container-bg: #fbf5e8;
+      --header-bg: #ebe0c9;
+      --header-text: #3b3226;
+      --header-control-bg: #f4ecd8;
+      --header-control-border: #d8cbb0;
+      --border: #d8cbb0;
+      --input-bg: #fffaf0;
+      --input-border: #cdbd9f;
+      --placeholder: #a39785;
+      --surface-bg: #f1e6cf;
+      --surface-border: #d8cbb0;
+      --link: #8a5a1f;
+      --accent: #8a5a1f;
+      --accent-hover: #6f4715;
+      --accent-text: #ffffff;
+      --focus-ring: rgba(138, 90, 31, 0.15);
+      --secondary-bg: #e5d8bd;
+      --secondary-hover: #d8cbb0;
+      --secondary-text: #3b3226;
+      --danger: #a62b2b;
+      --success-bg: #e8f0d8;
+      --success-text: #365314;
+      --success-border: #b9d38a;
+      --error-bg: #f5dedb;
+      --error-text: #a62b2b;
+      --error-border: #dfa8a2;
+      --shadow: rgba(59, 50, 38, 0.15);
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
+      background: var(--bg);
       padding: 40px 20px;
-      color: #1a1a1a;
+      color: var(--text);
     }
 
     .container {
       max-width: 600px;
       margin: 0 auto;
-      background: white;
+      background: var(--container-bg);
       border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 8px var(--shadow);
       overflow: hidden;
     }
 
     .header {
-      background: #2563eb;
-      color: white;
+      background: var(--header-bg);
+      color: var(--header-text);
       padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
     }
 
     .header h1 {
@@ -42,6 +149,29 @@
     .header p {
       font-size: 14px;
       opacity: 0.9;
+    }
+
+    .options-theme-select {
+      background: var(--header-control-bg);
+      color: var(--header-text);
+      border: 1px solid var(--header-control-border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .options-theme-select:focus {
+      outline: 2px solid var(--header-text);
+      outline-offset: 2px;
+    }
+
+    .options-theme-select option {
+      background: var(--container-bg);
+      color: var(--text);
     }
 
     .content {
@@ -57,35 +187,119 @@
       font-weight: 500;
       margin-bottom: 8px;
       font-size: 14px;
-      color: #1a1a1a;
+      color: var(--text);
     }
 
     .form-group input,
     .form-group select {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid #d1d5db;
+      border: 1px solid var(--input-border);
       border-radius: 6px;
       font-size: 14px;
       font-family: inherit;
+      background: var(--input-bg);
+      color: var(--text);
       transition: border-color 0.2s;
+    }
+
+    .form-group input::placeholder {
+      color: var(--placeholder);
+    }
+
+    .form-group select option {
+      background: var(--input-bg);
+      color: var(--text);
     }
 
     .form-group input:focus,
     .form-group select:focus {
       outline: none;
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .form-group .help-text {
       font-size: 12px;
-      color: #666;
+      color: var(--muted);
       margin-top: 6px;
     }
 
     .form-group input[type="password"] {
       font-family: monospace;
+    }
+
+    .key-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .key-links a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    .key-links a:hover {
+      text-decoration: underline;
+    }
+
+    .saved-providers {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .saved-provider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 10px;
+      border: 1px solid var(--surface-border);
+      border-radius: 6px;
+      background: var(--surface-bg);
+      font-size: 13px;
+    }
+
+    .remove-button {
+      border: none;
+      background: none;
+      color: var(--danger);
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 0;
+    }
+
+    .remove-button:hover {
+      text-decoration: underline;
+    }
+
+    .advanced {
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .advanced summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .advanced[open] summary {
+      margin-bottom: 16px;
+    }
+
+    .advanced .form-group:last-child {
+      margin-bottom: 0;
     }
 
     .buttons {
@@ -105,21 +319,26 @@
     }
 
     .button-primary {
-      background: #2563eb;
-      color: white;
+      background: var(--accent);
+      color: var(--accent-text);
     }
 
     .button-primary:hover {
-      background: #1d4ed8;
+      background: var(--accent-hover);
     }
 
     .button-secondary {
-      background: #e5e7eb;
-      color: #1a1a1a;
+      background: var(--secondary-bg);
+      color: var(--secondary-text);
     }
 
     .button-secondary:hover {
-      background: #d1d5db;
+      background: var(--secondary-hover);
+    }
+
+    .button:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
 
     .status {
@@ -128,57 +347,72 @@
       border-radius: 6px;
       font-size: 14px;
       display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .status.success {
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #bbf7d0;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
     }
 
     .status.error {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fecaca;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>Prose Translate Settings</h1>
-      <p>Google Gemini API configuration</p>
+      <div>
+        <h1>Prose Translate Settings</h1>
+        <p>API key and translation settings</p>
+      </div>
+      <select class="options-theme-select" id="optionsTheme" title="Settings theme" aria-label="Settings theme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="sepia">Sepia</option>
+      </select>
     </div>
     <div class="content">
       <div class="form-group">
         <label for="apiKey">API Key</label>
-        <input type="password" id="apiKey" placeholder="AIza...">
-        <div class="help-text">Enter your Google Gemini API key. This key is stored only in your browser.</div>
+        <input type="password" id="apiKey" placeholder="Paste your API key" autocomplete="off">
+        <div class="help-text">Paste a Google Gemini API key or an NVIDIA API key starting with nvapi-. Keys are stored only in your browser.</div>
+        <div class="key-links">
+          <span>Google Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a></span>
+          <span>NVIDIA: <a href="https://build.nvidia.com" target="_blank" rel="noopener noreferrer">Get a free key</a></span>
+        </div>
+        <div class="saved-providers" id="savedProviders"></div>
+        <div style="margin-top: 12px;">
+          <button class="button button-primary" id="saveAndTestButton">Save &amp; Test</button>
+        </div>
+        <div class="status" id="keyStatus"></div>
       </div>
 
-      <div class="form-group">
-        <label for="model">Model</label>
-        <input type="text" id="model" placeholder="gemini-3.8-flash" value="gemini-3.8-flash">
-        <div class="help-text">Enter the model name to use for translation (e.g. gemini-3.8-flash).</div>
-      </div>
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <div class="form-group">
+          <label for="model">Model</label>
+          <input type="text" id="model" placeholder="gemini-3.8-flash" value="gemini-3.8-flash">
+          <div class="help-text">Enter the model name to use for translation (e.g. gemini-3.8-flash).</div>
+        </div>
 
-      <div class="form-group">
-        <label for="backupModel">Backup Model</label>
-        <input type="text" id="backupModel" placeholder="gemini-3.5-flash-lite" value="gemini-3.5-flash-lite">
-        <div class="help-text">Backup model used if the primary model fails (default: gemini-3.5-flash-lite).</div>
-      </div>
+        <div class="form-group">
+          <label for="backupModel">Backup Model</label>
+          <input type="text" id="backupModel" placeholder="gemini-3.5-flash-lite" value="gemini-3.5-flash-lite">
+          <div class="help-text">Backup model used if the primary model fails (default: gemini-3.5-flash-lite).</div>
+        </div>
 
-      <div class="form-group">
-        <label for="nvidiaApiKey">NVIDIA API Key</label>
-        <input type="password" id="nvidiaApiKey" placeholder="nvapi-...">
-        <div class="help-text">NVIDIA NIM API key (optional). Used if Gemini fails.</div>
-      </div>
-
-      <div class="form-group">
-        <label for="nvidiaModel">NVIDIA Model</label>
-        <input type="text" id="nvidiaModel" placeholder="meta/llama-3.3-70b-instruct">
-        <div class="help-text">Model name to use for the NVIDIA API (e.g. meta/llama-3.3-70b-instruct).</div>
-      </div>
+        <div class="form-group">
+          <label for="nvidiaModel">NVIDIA Model</label>
+          <input type="text" id="nvidiaModel" placeholder="meta/llama-3.3-70b-instruct">
+          <div class="help-text">Model name to use for the NVIDIA API (default: meta/llama-3.3-70b-instruct).</div>
+        </div>
+      </details>
 
       <div class="form-group">
         <label for="sourceLanguage">Source Language</label>

@@ -272,4 +272,8 @@ const TRANSLATION_BOX_STYLES = `
       color: var(--muted);
       padding: 0 16px 12px;
     }
+    .fallback-note.clickable {
+      cursor: pointer;
+      text-decoration: underline;
+    }
   `;

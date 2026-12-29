@@ -32,6 +32,7 @@ const AUTO_FIT_DEBOUNCE_MS = 120;
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const DEFAULT_BACKUP_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_NVIDIA_MODEL = 'meta/llama-3.3-70b-instruct';
 const HEDGE_COPIES = 1;
 
 function getPreferredTheme(theme) {

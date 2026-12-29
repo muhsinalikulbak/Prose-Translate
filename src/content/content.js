@@ -633,12 +633,25 @@ function showError(message) {
 }
 
 // Show the non-AI translation note
-function showFallbackNote() {
+function showFallbackNote(noApiKey) {
   if (!translationBox) return;
   if (translationBox.querySelector('.fallback-note')) return;
   const note = document.createElement('div');
   note.className = 'fallback-note';
-  note.textContent = 'Basic translation (AI unavailable)';
+  note.textContent = noApiKey
+    ? 'Basic translation. Add an API key'
+    : 'Basic translation (AI unavailable)';
+  if (noApiKey) {
+    note.classList.add('clickable');
+    note.title = 'Open settings';
+    note.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      chrome.runtime.sendMessage({ type: 'openOptions' }, () => {
+        void chrome.runtime.lastError;
+      });
+    });
+  }
   translationBox.appendChild(note);
 }
 
@@ -676,7 +689,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       if (message.fallback) {
-        showFallbackNote();
+        showFallbackNote(message.noApiKey);
         scheduleAutoFit();
       }
     }
