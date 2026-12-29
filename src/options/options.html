@@ -151,7 +151,7 @@
       opacity: 0.9;
     }
 
-    .options-theme-select {
+    .options-theme-button {
       background: var(--header-control-bg);
       color: var(--header-text);
       border: 1px solid var(--header-control-border);
@@ -164,14 +164,9 @@
       flex-shrink: 0;
     }
 
-    .options-theme-select:focus {
+    .options-theme-button:focus {
       outline: 2px solid var(--header-text);
       outline-offset: 2px;
-    }
-
-    .options-theme-select option {
-      background: var(--container-bg);
-      color: var(--text);
     }
 
     .content {
@@ -371,11 +366,7 @@
         <h1>Prose Translate Settings</h1>
         <p>API key and translation settings</p>
       </div>
-      <select class="options-theme-select" id="optionsTheme" title="Settings theme" aria-label="Settings theme">
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-        <option value="sepia">Sepia</option>
-      </select>
+      <button class="options-theme-button" id="optionsThemeButton" type="button" title="Switch settings theme" aria-label="Switch settings theme">Theme: Dark</button>
     </div>
     <div class="content">
       <div class="form-group">

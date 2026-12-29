@@ -38,6 +38,41 @@ _Screenshot placeholder: add a screenshot of the translation box here._
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (the `Prose-Translate` project folder after cloning or extracting).
 
+## Firefox / LibreWolf
+
+1. Clone the repository and enter the project folder (Git is required; the **Download ZIP** option will not work for this method):
+
+   ```bash
+   git clone git@github.com:muhsinalikulbak/Prose-Translate.git
+   cd Prose-Translate
+   ```
+
+2. Build the package onto the Desktop with one command.
+
+   Linux/macOS:
+
+   ```bash
+   git archive --format=zip -o "$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")/prose-translate.xpi" HEAD manifest.json src icons
+   ```
+
+   Windows PowerShell:
+
+   ```powershell
+   git archive --format=zip -o "$([Environment]::GetFolderPath('Desktop'))/prose-translate.xpi" HEAD manifest.json src icons
+   ```
+
+3. In `about:config`, set `xpinstall.signatures.required` to `false`. **Warning:** this allows any unsigned add-on. This method works in LibreWolf, Firefox Developer Edition, Nightly, and ESR, but not in the regular Firefox release.
+4. Drag `prose-translate.xpi` from the Desktop onto the browser window and approve.
+5. **Updating (optional):** run `git pull`, run the same package command again, then drag the new `prose-translate.xpi` onto the browser window.
+
+### Regular Firefox (temporary load)
+
+As an alternative for regular Firefox, load the extension temporarily:
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on...** and select `manifest.json` in the project folder.
+3. Temporary add-ons are removed when the browser restarts; repeat these steps after a restart or code change.
+
 ## Setup
 
 The extension does not include built-in API keys. For AI translation, each user needs their own Google Gemini or NVIDIA API key; one key is enough. Keys are free to get within each provider's free-tier limits. Other providers' keys do not work. In the API settings, only the model names have defaults.
@@ -57,7 +92,7 @@ The extension does not include built-in API keys. For AI translation, each user 
    - Default backup Gemini model: `gemini-3.5-flash-lite`.
    - Default NVIDIA model: `meta/llama-3.3-70b-instruct`.
 7. Choose the source and target languages and translation theme, then click **Save**. Changing these settings on this page does not retranslate automatically.
-8. Use the top-right selector on the settings page to switch its theme between **Dark** (default), **Light**, and **Sepia**.
+8. Use the top-right theme button on the settings page to cycle its theme between **Dark** (default), **Light**, and **Sepia**.
 9. **Reset** removes saved API keys and resets settings; **Clear Cache** clears cached translations.
 
 ## Usage
@@ -77,7 +112,7 @@ The extension does not include built-in API keys. For AI translation, each user 
   - On the settings page, changing languages does not retranslate; click **Save** for the change to take effect.
 - **Result window:** has theme, font, and language controls. Font size, reset, dragging, resizing, Esc, and click-outside closing apply to the translation box only.
 - **Fallback note:** if no API key is saved and the basic translation is shown, the note says **Basic translation. Add an API key** and opens the settings page when clicked. If a key is saved but AI translation fails and the basic fallback is shown, the note says **Basic translation (AI unavailable)**.
-- **Settings page theme:** the settings page is dark by default; use the top-right selector to switch to Light or Sepia.
+- **Settings page theme:** the settings page is dark by default; use the top-right theme button to cycle between Dark, Light, and Sepia.
 
 ## Privacy
 

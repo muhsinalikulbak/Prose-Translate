@@ -14,7 +14,8 @@
     "https://translate.googleapis.com/*"
   ],
   "background": {
-    "service_worker": "src/background/background.js"
+    "service_worker": "src/background/background.js",
+    "scripts": ["src/shared/config.js", "src/shared/languages.js", "src/background/background.js"]
   },
   "action": {},
   "content_scripts": [
@@ -28,5 +29,11 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "prose-translate@muhsin.local",
+      "strict_min_version": "127.0"
+    }
   }
 }

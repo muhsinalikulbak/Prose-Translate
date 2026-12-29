@@ -1,4 +1,6 @@
-importScripts('/src/shared/config.js', '/src/shared/languages.js');
+if (typeof importScripts === 'function') {
+  importScripts('/src/shared/config.js', '/src/shared/languages.js');
+}
 
 // System prompt function
 function getSystemPrompt(targetLanguage, sourceLanguage) {

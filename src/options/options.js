@@ -13,9 +13,14 @@ const saveButton = document.getElementById('saveButton');
 const resetButton = document.getElementById('resetButton');
 const clearCacheButton = document.getElementById('clearCacheButton');
 const statusDiv = document.getElementById('status');
-const optionsThemeSelect = document.getElementById('optionsTheme');
+const optionsThemeButton = document.getElementById('optionsThemeButton');
 
 const OPTIONS_PAGE_THEMES = ['dark', 'light', 'sepia'];
+const OPTIONS_THEME_LABELS = {
+  dark: 'Dark',
+  light: 'Light',
+  sepia: 'Sepia'
+};
 const DEFAULT_OPTIONS_PAGE_THEME = 'dark';
 
 let statusTimer = null;
@@ -54,7 +59,7 @@ function loadSettings() {
 function applyOptionsTheme(theme) {
   currentOptionsTheme = OPTIONS_PAGE_THEMES.includes(theme) ? theme : DEFAULT_OPTIONS_PAGE_THEME;
   document.documentElement.dataset.theme = currentOptionsTheme;
-  optionsThemeSelect.value = currentOptionsTheme;
+  optionsThemeButton.textContent = 'Theme: ' + OPTIONS_THEME_LABELS[currentOptionsTheme];
 }
 
 function loadOptionsTheme() {
@@ -63,8 +68,10 @@ function loadOptionsTheme() {
   });
 }
 
-optionsThemeSelect.addEventListener('change', () => {
-  applyOptionsTheme(optionsThemeSelect.value);
+optionsThemeButton.addEventListener('click', () => {
+  const currentIndex = OPTIONS_PAGE_THEMES.indexOf(currentOptionsTheme);
+  const nextTheme = OPTIONS_PAGE_THEMES[(currentIndex + 1) % OPTIONS_PAGE_THEMES.length];
+  applyOptionsTheme(nextTheme);
   chrome.storage.local.set({ optionsTheme: currentOptionsTheme });
 });
 
