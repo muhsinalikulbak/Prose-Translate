@@ -1,4 +1,4 @@
-importScripts('shared/config.js', 'shared/languages.js');
+importScripts('/src/shared/config.js', '/src/shared/languages.js');
 
 // System prompt function
 function getSystemPrompt(targetLanguage, sourceLanguage) {
@@ -101,7 +101,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     chrome.storage.session.set({ selectedText: info.selectionText }, () => {
       chrome.windows.create({
         type: 'popup',
-        url: 'result.html',
+        url: chrome.runtime.getURL('src/result/result.html'),
         width: 420,
         height: 320
       });

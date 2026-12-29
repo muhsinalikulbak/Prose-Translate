@@ -58,27 +58,26 @@ _Screenshot placeholder: add a screenshot of the translation box here._
 ## Project structure
 
 - `manifest.json` — Manifest V3 extension definition, permissions, and script load order.
-- `background.js` — Service worker for translation providers, caching, retries, streaming, and the context menu.
-- `content.js` — Selection handling, the translation box, controls, and message handling on web pages.
-- `content.css` — Styles for the page-level selection button.
-- `content/styles.js` — Shadow DOM styles for the translation box.
-- `content/geometry.js` — Box positioning, dragging, resizing, and auto-fit logic.
-- `shared/config.js` — Shared fonts, themes, layout defaults, model defaults, and hedge count.
-- `shared/languages.js` — Language list, lookup helpers, and language select helpers.
-- `options.html` — Settings page markup.
-- `options.js` — Settings page logic.
-- `result.html` — Standalone result window markup.
-- `result.js` — Result window logic.
-- `icon.svg` — Source extension icon.
-- `icon16.png` — 16px extension icon.
-- `icon48.png` — 48px extension icon.
-- `icon128.png` — 128px extension icon.
+- `src/background/background.js` — Service worker for translation providers, caching, retries, streaming, and the context menu.
+- `src/content/content.js` — Selection handling, the translation box, controls, and message handling on web pages.
+- `src/content/styles.js` — Shadow DOM styles for the translation box.
+- `src/content/geometry.js` — Box positioning, dragging, resizing, and auto-fit logic.
+- `src/shared/config.js` — Shared fonts, themes, layout defaults, model defaults, and hedge count.
+- `src/shared/languages.js` — Language list, lookup helpers, and language select helpers.
+- `src/options/options.html` — Settings page markup.
+- `src/options/options.js` — Settings page logic.
+- `src/result/result.html` — Standalone result window markup.
+- `src/result/result.js` — Result window logic.
+- `icons/icon.svg` — Source extension icon.
+- `icons/icon16.png` — 16px extension icon.
+- `icons/icon48.png` — 48px extension icon.
+- `icons/icon128.png` — 128px extension icon.
 - `AGENTS.md` — Project rules for contributors and coding agents.
 - `README.md` — Project documentation.
 
 ## Adding a language
 
-Add one entry to `LANGUAGES` in `shared/languages.js`. The options page, translation box, result window, prompts, cache keys, and Google Translate fallback all read from that list.
+Add one entry to `LANGUAGES` in `src/shared/languages.js`. The options page, translation box, result window, prompts, cache keys, and Google Translate fallback all read from that list.
 
 Example entry for German:
 
