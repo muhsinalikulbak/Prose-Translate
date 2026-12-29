@@ -4,27 +4,25 @@ const modelSelect = document.getElementById('model');
 const backupModelInput = document.getElementById('backupModel');
 const nvidiaApiKeyInput = document.getElementById('nvidiaApiKey');
 const nvidiaModelInput = document.getElementById('nvidiaModel');
-const targetLanguageInput = document.getElementById('targetLanguage');
+const sourceLanguageSelect = document.getElementById('sourceLanguage');
+const targetLanguageSelect = document.getElementById('targetLanguage');
 const themeSelect = document.getElementById('theme');
 const saveButton = document.getElementById('saveButton');
 const resetButton = document.getElementById('resetButton');
 const clearCacheButton = document.getElementById('clearCacheButton');
 const statusDiv = document.getElementById('status');
 
+populateLanguageSelect(sourceLanguageSelect, true);
+populateLanguageSelect(targetLanguageSelect, false);
+
 // Load settings when the page is loaded
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings();
 });
 
-function getPreferredTheme(theme) {
-  if (theme === 'sepia' || theme === 'pink' || theme === 'slate' || theme === 'night' || theme === 'dark') return theme;
-  if (theme === 'light') return 'sepia';
-  return 'dark';
-}
-
 // Load settings
 function loadSettings() {
-  chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage', 'theme'], (data) => {
+  chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'sourceLanguage', 'targetLanguage', 'theme'], (data) => {
     if (data.apiKey) {
       apiKeyInput.value = data.apiKey;
     }
@@ -40,9 +38,8 @@ function loadSettings() {
     if (data.nvidiaModel) {
       nvidiaModelInput.value = data.nvidiaModel;
     }
-    if (data.targetLanguage) {
-      targetLanguageInput.value = data.targetLanguage;
-    }
+    sourceLanguageSelect.value = getSourceLanguage(data.sourceLanguage);
+    targetLanguageSelect.value = getTargetLanguage(data.targetLanguage);
     themeSelect.value = getPreferredTheme(data.theme);
   });
 }
@@ -51,11 +48,12 @@ function loadSettings() {
 saveButton.addEventListener('click', () => {
   const settings = {
     apiKey: apiKeyInput.value.trim(),
-    model: modelSelect.value.trim() || 'gemini-3.8-flash',
-    backupModel: backupModelInput.value.trim() || 'gemini-3.5-flash-lite',
+    model: modelSelect.value.trim() || DEFAULT_MODEL,
+    backupModel: backupModelInput.value.trim() || DEFAULT_BACKUP_MODEL,
     nvidiaApiKey: nvidiaApiKeyInput.value.trim(),
     nvidiaModel: nvidiaModelInput.value.trim(),
-    targetLanguage: targetLanguageInput.value.trim() || 'Turkish',
+    sourceLanguage: getSourceLanguage(sourceLanguageSelect.value),
+    targetLanguage: getTargetLanguage(targetLanguageSelect.value),
     theme: themeSelect.value
   };
 
@@ -71,14 +69,15 @@ saveButton.addEventListener('click', () => {
 // Reset settings
 resetButton.addEventListener('click', () => {
   apiKeyInput.value = '';
-  modelSelect.value = 'gemini-3.8-flash';
-  backupModelInput.value = 'gemini-3.5-flash-lite';
+  modelSelect.value = DEFAULT_MODEL;
+  backupModelInput.value = DEFAULT_BACKUP_MODEL;
   nvidiaApiKeyInput.value = '';
   nvidiaModelInput.value = '';
-  targetLanguageInput.value = 'Turkish';
+  sourceLanguageSelect.value = DEFAULT_SOURCE_LANGUAGE;
+  targetLanguageSelect.value = DEFAULT_TARGET_LANGUAGE;
   themeSelect.value = getPreferredTheme(undefined);
 
-  chrome.storage.local.remove(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage', 'theme'], () => {
+  chrome.storage.local.remove(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'sourceLanguage', 'targetLanguage', 'theme'], () => {
     if (chrome.runtime.lastError) {
       showStatus('Could not reset settings: ' + chrome.runtime.lastError.message, 'error');
     } else {

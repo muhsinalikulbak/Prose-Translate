@@ -181,9 +181,15 @@
       </div>
 
       <div class="form-group">
+        <label for="sourceLanguage">Source Language</label>
+        <select id="sourceLanguage"></select>
+        <div class="help-text">Language of the selected text. Use Auto detect to let the translation service decide.</div>
+      </div>
+
+      <div class="form-group">
         <label for="targetLanguage">Target Language</label>
-        <input type="text" id="targetLanguage" placeholder="Turkish" value="Turkish">
-        <div class="help-text">Enter the language to translate into (default: Turkish).</div>
+        <select id="targetLanguage"></select>
+        <div class="help-text">Language to translate into (default: Turkish).</div>
       </div>
 
       <div class="form-group">
@@ -208,6 +214,8 @@
     </div>
   </div>
 
+  <script src="shared/config.js"></script>
+  <script src="shared/languages.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

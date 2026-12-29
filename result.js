@@ -1,45 +1,8 @@
 let currentTranslationId = null;
 let translationStarted = false;
-let currentTheme = 'dark';
-let currentFont = 3;
-
-const FONTS = [
-  { id: 'sans', label: 'Sans', stack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-  { id: 'serif', label: 'Serif', stack: "Georgia, 'Times New Roman', serif" },
-  { id: 'mono', label: 'Mono', stack: "'SFMono-Regular', Consolas, 'Courier New', monospace" },
-  { id: 'rounded', label: 'Rounded', stack: "'Trebuchet MS', 'Segoe UI', sans-serif" },
-  { id: 'comic', label: 'Comic', stack: "'Comic Sans MS', 'Chalkboard SE', cursive" }
-];
-
-function getPreferredTheme(theme) {
-  if (theme === 'sepia' || theme === 'pink' || theme === 'slate' || theme === 'night' || theme === 'dark') return theme;
-  if (theme === 'light') return 'sepia';
-  return 'dark';
-}
-
-function getThemeIcon(theme) {
-  if (theme === 'pink') return '🌸';
-  if (theme === 'slate') return '◑';
-  if (theme === 'night') return '🕯️';
-  if (theme === 'dark') return '🌙';
-  return '📜';
-}
-
-function getThemeLabel(theme) {
-  if (theme === 'pink') return 'Pink';
-  if (theme === 'slate') return 'Slate';
-  if (theme === 'night') return 'Night Light';
-  if (theme === 'dark') return 'Dark';
-  return 'Sepia';
-}
-
-function getNextTheme(theme) {
-  if (theme === 'sepia') return 'pink';
-  if (theme === 'pink') return 'slate';
-  if (theme === 'slate') return 'night';
-  if (theme === 'night') return 'dark';
-  return 'sepia';
-}
+let currentTheme = DEFAULT_THEME;
+let currentFont = getFontIndex(DEFAULT_FONT_ID);
+let currentText = '';
 
 function applyTheme(theme) {
   currentTheme = getPreferredTheme(theme);
@@ -49,17 +12,6 @@ function applyTheme(theme) {
     toggle.textContent = getThemeIcon(currentTheme);
     toggle.title = 'Theme: ' + getThemeLabel(currentTheme);
   }
-}
-
-function getFontIndex(fontId) {
-  const index = FONTS.findIndex((font) => font.id === fontId);
-  if (index !== -1) return index;
-  const defaultIndex = FONTS.findIndex((font) => font.id === 'rounded');
-  return defaultIndex === -1 ? 0 : defaultIndex;
-}
-
-function getNextFont(index) {
-  return (index + 1) % FONTS.length;
 }
 
 function applyFont(fontIdOrIndex) {
@@ -105,9 +57,50 @@ if (fontToggle) {
   });
 }
 
-chrome.storage.local.get(['theme', 'font'], (data) => {
+const settingsToggle = document.getElementById('settingsToggle');
+const settingsRow = document.getElementById('settingsRow');
+if (settingsToggle && settingsRow) {
+  settingsToggle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  settingsToggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    settingsRow.hidden = !settingsRow.hidden;
+  });
+}
+
+const sourceLanguageSelect = document.getElementById('sourceLanguage');
+const targetLanguageSelect = document.getElementById('targetLanguage');
+populateLanguageSelect(sourceLanguageSelect, true);
+populateLanguageSelect(targetLanguageSelect, false);
+
+[sourceLanguageSelect, targetLanguageSelect].forEach((select) => {
+  select.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+  });
+  select.addEventListener('mouseup', (e) => {
+    e.stopPropagation();
+  });
+});
+
+sourceLanguageSelect.addEventListener('change', () => {
+  chrome.storage.local.set({ sourceLanguage: sourceLanguageSelect.value }, () => {
+    retranslateResult();
+  });
+});
+targetLanguageSelect.addEventListener('change', () => {
+  chrome.storage.local.set({ targetLanguage: targetLanguageSelect.value }, () => {
+    retranslateResult();
+  });
+});
+
+chrome.storage.local.get(['theme', 'font', 'sourceLanguage', 'targetLanguage'], (data) => {
   applyTheme(data.theme);
   applyFont(data.font);
+  sourceLanguageSelect.value = getSourceLanguage(data.sourceLanguage);
+  targetLanguageSelect.value = getTargetLanguage(data.targetLanguage);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -119,6 +112,43 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+function sendTranslationRequest() {
+  const requestId = currentTranslationId;
+  const message = {
+    type: 'translate',
+    text: currentText,
+    context: {
+      title: 'PDF',
+      hostname: '',
+      paragraph: ''
+    },
+    translationId: requestId
+  };
+
+  chrome.runtime.sendMessage(message, (response) => {
+    if (chrome.runtime.lastError) {
+      if (currentTranslationId === requestId && !translationStarted) {
+        showError('Error: ' + chrome.runtime.lastError.message);
+      }
+    }
+  });
+}
+
+function retranslateResult() {
+  if (!currentText) return;
+  currentTranslationId = Date.now() + Math.random();
+  translationStarted = false;
+  hideFallbackNote();
+  const content = document.getElementById('content');
+  content.textContent = '';
+  content.className = 'translation-content';
+  const loading = document.createElement('span');
+  loading.className = 'loading';
+  loading.textContent = 'Loading...';
+  content.appendChild(loading);
+  sendTranslationRequest();
+}
+
 // When the page is loaded
 document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.session.get(['selectedText'], (data) => {
@@ -127,26 +157,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    currentText = data.selectedText;
     currentTranslationId = Date.now() + Math.random();
-
-    const message = {
-      type: 'translate',
-      text: data.selectedText,
-      context: {
-        title: 'PDF',
-        hostname: '',
-        paragraph: ''
-      },
-      translationId: currentTranslationId
-    };
-
-    chrome.runtime.sendMessage(message, (response) => {
-      if (chrome.runtime.lastError) {
-        if (!translationStarted) {
-          showError('Error: ' + chrome.runtime.lastError.message);
-        }
-      }
-    });
+    sendTranslationRequest();
   });
 });
 

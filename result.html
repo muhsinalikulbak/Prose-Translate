@@ -73,7 +73,8 @@
       border: 1px solid var(--border);
     }
     .theme-toggle,
-    .font-toggle {
+    .font-toggle,
+    .settings-toggle {
       position: absolute;
       top: 8px;
       background: none;
@@ -100,6 +101,10 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .settings-toggle {
+      right: 120px;
+      font-size: 16px;
+    }
     .font-icon {
       font-size: 13px;
       font-weight: 700;
@@ -111,8 +116,41 @@
       white-space: nowrap;
     }
     .theme-toggle:hover,
-    .font-toggle:hover {
+    .font-toggle:hover,
+    .settings-toggle:hover {
       background: var(--border);
+      color: var(--text);
+    }
+    .settings-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-row[hidden] {
+      display: none;
+    }
+    .settings-field {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .settings-field select {
+      flex: 1 1 auto;
+      min-width: 0;
+      font: inherit;
+      font-size: 12px;
+      padding: 2px 4px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
       color: var(--text);
     }
     .translation-content {
@@ -123,7 +161,7 @@
       font-family: var(--content-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
       font-size: 16px;
       font-weight: 700;
-      padding-right: 110px;
+      padding-right: 150px;
     }
     .error {
       color: var(--error-text);
@@ -146,11 +184,24 @@
 </head>
 <body>
   <div class="container">
+    <button class="settings-toggle" id="settingsToggle" title="Language settings">⚙</button>
     <button class="font-toggle" id="fontToggle" title="Font: Sans"><span class="font-icon">Aa</span><span class="font-name">Sans</span></button>
     <button class="theme-toggle" id="themeToggle" title="Theme: Sepia">📜</button>
+    <div class="settings-row" id="settingsRow" hidden>
+      <label class="settings-field">
+        <span>Source</span>
+        <select id="sourceLanguage"></select>
+      </label>
+      <label class="settings-field">
+        <span>Target</span>
+        <select id="targetLanguage"></select>
+      </label>
+    </div>
     <div class="translation-content" id="content">Loading...</div>
     <div class="fallback-note" id="fallbackNote" style="display: none;">Basic translation (AI unavailable)</div>
   </div>
+  <script src="shared/config.js"></script>
+  <script src="shared/languages.js"></script>
   <script src="result.js"></script>
 </body>
 </html>

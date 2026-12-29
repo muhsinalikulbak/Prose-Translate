@@ -1,8 +1,13 @@
+importScripts('shared/config.js', 'shared/languages.js');
+
 // System prompt function
-function getSystemPrompt(targetLanguage) {
+function getSystemPrompt(targetLanguage, sourceLanguage) {
+  const sourceNote = sourceLanguage && sourceLanguage !== DEFAULT_SOURCE_LANGUAGE
+    ? ` The text is written in ${sourceLanguage}.`
+    : '';
   return `You are a translation engine. The user message contains <context> and <text> sections.
 <context> is only for resolving meaning, tone, and terminology; NEVER translate, summarize,
-or repeat it in the response. Translate ONLY what is inside <text> into ${targetLanguage}.
+or repeat it in the response. Translate ONLY what is inside <text> into ${targetLanguage}.${sourceNote}
 Translate naturally and fluently, focusing on meaning rather than word-for-word. Keep technical terms
 in their original form if necessary. If it is a single word or short phrase, give a short equivalent
 that fits the context. Return only the translation, without explanations.
@@ -10,8 +15,11 @@ The text may have been copied from a PDF; fix broken line breaks and hyphenated 
 }
 
 // Create SHA-256 hash
-async function getCacheKey(targetLanguage, text, paragraph) {
-  const data = targetLanguage + "|" + text + "|" + paragraph;
+async function getCacheKey(targetLanguage, text, paragraph, sourceLanguage) {
+  let data = targetLanguage + "|" + text + "|" + paragraph;
+  if (sourceLanguage && sourceLanguage !== DEFAULT_SOURCE_LANGUAGE) {
+    data = sourceLanguage + "|" + data;
+  }
   const encoder = new TextEncoder();
   const dataBuffer = encoder.encode(data);
   const hashBuffer = await crypto.subtle.digest('SHA-256', dataBuffer);
@@ -66,7 +74,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'translate') {
     // Close the channel immediately; start async work in the background.
     sendResponse({ ok: true });
-    handleTranslation(message, sender.tab?.id).catch((err) => {
+    const senderUrl = sender.url || '';
+    const fromExtensionPage = senderUrl.startsWith(chrome.runtime.getURL(''));
+    const tabId = fromExtensionPage ? undefined : sender.tab?.id;
+    handleTranslation(message, tabId).catch((err) => {
       console.error('[translate] handleTranslation error', err);
     });
     return false;
@@ -104,17 +115,18 @@ async function handleTranslation(message, tabId) {
 
   // Read settings from storage
   const data = await new Promise((resolve) => {
-    chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage'], resolve);
+    chrome.storage.local.get(['apiKey', 'model', 'backupModel', 'nvidiaApiKey', 'nvidiaModel', 'targetLanguage', 'sourceLanguage'], resolve);
   });
 
-  const { apiKey, model, targetLanguage, backupModel, nvidiaApiKey, nvidiaModel } = data;
-  const targetLang = targetLanguage || 'Turkish';
+  const { apiKey, model, backupModel, nvidiaApiKey, nvidiaModel, targetLanguage, sourceLanguage } = data;
+  const targetLang = getTargetLanguage(targetLanguage);
+  const sourceLang = getSourceLanguage(sourceLanguage);
 
-  const systemPrompt = getSystemPrompt(targetLang);
+  const systemPrompt = getSystemPrompt(targetLang, sourceLang);
   const userMessage = `<context>Page: ${context.title} (${context.hostname})\nParagraph: ${context.paragraph}</context>\n<text>${text}</text>`;
 
   // Check the cache
-  const cacheKey = await getCacheKey(targetLang, text, context.paragraph || '');
+  const cacheKey = await getCacheKey(targetLang, text, context.paragraph || '', sourceLang);
   const cached = await getCachedTranslation(cacheKey);
   if (cached && cached.fallback !== true && cached.isFallback !== true) {
     sendToTarget(tabId, {
@@ -130,9 +142,10 @@ async function handleTranslation(message, tabId) {
 
   // 1) Gemini primary model + existing retries
   if (apiKey) {
-    const primaryModel = model || 'gemini-3.1-flash-lite';
-    // Send 3 parallel requests for speed on the first attempt; the first response wins
-    let result = await tryHedgedTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey, 3);
+    const primaryModel = model || DEFAULT_MODEL;
+    const backup = backupModel || DEFAULT_BACKUP_MODEL;
+    // Send parallel requests on the first attempt; the first response wins
+    let result = await tryHedgedTranslation(apiKey, primaryModel, userMessage, tabId, translationId, systemPrompt, cacheKey, HEDGE_COPIES);
     if (result.success) return;
     if (result.streamed) { markInterrupted(tabId, translationId); return; }
     lastError = result.lastError || lastError;
@@ -154,8 +167,8 @@ async function handleTranslation(message, tabId) {
     }
 
     // 2) Backup model
-    if (backupModel && backupModel !== primaryModel) {
-      result = await tryTranslation(apiKey, backupModel, userMessage, tabId, translationId, systemPrompt, cacheKey);
+    if (backup && backup !== primaryModel) {
+      result = await tryTranslation(apiKey, backup, userMessage, tabId, translationId, systemPrompt, cacheKey);
       if (result.success) return;
       if (result.streamed) { markInterrupted(tabId, translationId); return; }
       lastError = result.lastError || lastError;
@@ -171,7 +184,7 @@ async function handleTranslation(message, tabId) {
   }
 
   // 4) Non-AI fallback translation
-  const basic = await tryBasicTranslation(text, targetLang, tabId, translationId);
+  const basic = await tryBasicTranslation(text, targetLang, sourceLang, tabId, translationId);
   if (basic.success) return;
 
   // Send the error if no translation was shown
@@ -516,46 +529,6 @@ function markInterrupted(tabId, translationId) {
   });
 }
 
-// Language name -> code mapping table (keys are accent/case-insensitive)
-const LANGUAGE_CODES = {
-  'turkce': 'tr',
-  'turkish': 'tr',
-  'ingilizce': 'en',
-  'english': 'en',
-  'almanca': 'de',
-  'german': 'de',
-  'fransizca': 'fr',
-  'french': 'fr',
-  'ispanyolca': 'es',
-  'spanish': 'es',
-  'italyanca': 'it',
-  'italian': 'it',
-  'rusca': 'ru',
-  'russian': 'ru',
-  'arapca': 'ar',
-  'arabic': 'ar',
-  'japonca': 'ja',
-  'japanese': 'ja',
-  'korece': 'ko',
-  'korean': 'ko',
-  'cince': 'zh-CN',
-  'chinese': 'zh-CN',
-  'portekizce': 'pt',
-  'portuguese': 'pt',
-  'hollandaca': 'nl',
-  'dutch': 'nl'
-};
-
-function getLanguageCode(name) {
-  if (!name) return null;
-  const key = name.toString().toLowerCase()
-    .replace(/\u0131/g, 'i')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-  return LANGUAGE_CODES[key] || null;
-}
-
 // Split long text into chunks at sentence or line boundaries
 function splitText(text, maxLength) {
   if (text.length <= maxLength) return [text];
@@ -591,16 +564,21 @@ function splitText(text, maxLength) {
 }
 
 // Non-AI fallback translation (Google Translate)
-async function tryBasicTranslation(text, targetLanguage, tabId, translationId) {
-  const code = getLanguageCode(targetLanguage);
-  if (!code) return { success: false };
+async function tryBasicTranslation(text, targetLanguage, sourceLanguage, tabId, translationId) {
+  const target = findLanguage(targetLanguage);
+  if (!target) return { success: false };
+
+  const source = sourceLanguage && sourceLanguage !== DEFAULT_SOURCE_LANGUAGE
+    ? findLanguage(sourceLanguage)
+    : null;
+  const sourceCode = source ? source.code : 'auto';
 
   try {
     const parts = splitText(text, 1500);
     let translated = '';
 
     for (const part of parts) {
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(code)}&dt=t&q=${encodeURIComponent(part)}`;
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceCode)}&tl=${encodeURIComponent(target.code)}&dt=t&q=${encodeURIComponent(part)}`;
       const response = await fetch(url);
       if (!response.ok) return { success: false };
 
