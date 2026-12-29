@@ -18,14 +18,25 @@ _Screenshot placeholder: add a screenshot of the translation box here._
 
 ### Firefox / LibreWolf Installation
 
-1. [Download the signed `.xpi` (v1.0.0) directly](https://github.com/muhsinalikulbak/Prose-Translate/raw/refs/heads/master/c88b42edc3c7480cb1bd-1.0.0.xpi). Works in Firefox 140+ and LibreWolf.
+1. Download the signed `.xpi` (v1.0.0) directly, or use this URL:
+
+   ```text
+   https://github.com/muhsinalikulbak/Prose-Translate/raw/refs/heads/master/c88b42edc3c7480cb1bd-1.0.0.xpi
+   ```
+
+   Works in Firefox 140+ and LibreWolf.
 2. Drag the downloaded `.xpi` onto the browser window.
 3. Click **Add**.
 4. To update, download a newer `.xpi` and drag it onto the browser.
 
 ### Chrome / Brave Installation
 
-1. [Download the source ZIP directly](https://github.com/muhsinalikulbak/Prose-Translate/archive/refs/heads/master.zip).
+1. [Download the source ZIP directly](https://github.com/muhsinalikulbak/Prose-Translate/archive/refs/heads/master.zip), or download it with a command:
+
+   ```bash
+   curl -L -o prose-translate.zip https://github.com/muhsinalikulbak/Prose-Translate/archive/refs/heads/master.zip
+   ```
+
 2. Extract the ZIP.
 3. Open `chrome://extensions` (Chrome) or `brave://extensions` (Brave).
 4. Enable **Developer mode**.
